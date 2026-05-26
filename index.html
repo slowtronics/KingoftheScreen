@@ -44,7 +44,6 @@
             margin-bottom: 25px;
         }
 
-        /* Responsive image mapping wrapper */
         .board-wrapper {
             position: relative;
             display: inline-block;
@@ -59,7 +58,6 @@
             display: block;
         }
 
-        /* Positions text box exactly over the white screen area of esp32.png */
         .board-screen {
             position: absolute;
             top: 20.5%;
@@ -152,31 +150,28 @@
 
 <script>
     const USERNAME = "slowtronics";
-    const AIO_KEY = "aio_eXkh72NbzbfPdYJ0H3sYDCTUE5Wt";
-    const FEED = "messages";
+    const AIO_KEY  = "aio_tStg57H07FAVIWR0D93atOagfRTe";
+    const FEED     = "messages";
+    const BASE_URL = `https://io.adafruit.com/api/v2/${USERNAME}/feeds/${FEED}/data`;
 
-    const base_url = `https://io.adafruit.com/api/v2/${USERNAME}/feeds/${FEED}/data`;
-
-    // Fetch latest message from Adafruit IO
     async function updateLiveView() {
         try {
-            const response = await fetch(`${base_url}/last`, {
-                headers: { 'X-AIO-Key': AIO_KEY }
+            const response = await fetch(`${BASE_URL}/last`, {
+                headers: { "X-AIO-Key": AIO_KEY }
             });
             if (response.ok) {
                 const data = await response.json();
-                document.getElementById('liveMessage').innerText = data.value;
+                document.getElementById("liveMessage").innerText = data.value;
             }
         } catch (err) {
-            console.error("Error reading data stream:", err);
+            console.error("Error reading stream:", err);
         }
     }
 
-    // Post new message
     async function submitMessage() {
-        const input = document.getElementById('msgInput');
-        const status = document.getElementById('status');
-        const text = input.value.trim();
+        const input  = document.getElementById("msgInput");
+        const status = document.getElementById("status");
+        const text   = input.value.trim();
 
         if (!text) {
             status.style.color = "#ff3366";
@@ -188,11 +183,11 @@
         status.innerText = "Deploying message...";
 
         try {
-            const response = await fetch(base_url, {
-                method: 'POST',
+            const response = await fetch(BASE_URL, {
+                method: "POST",
                 headers: {
-                    'X-AIO-Key': AIO_KEY,
-                    'Content-Type': 'application/json'
+                    "X-AIO-Key": AIO_KEY,
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify({ datum: { value: text } })
             });
@@ -203,7 +198,10 @@
                 input.value = "";
                 updateLiveView();
             } else {
-                throw new Error();
+                const err = await response.json();
+                console.error("API error:", err);
+                status.style.color = "#ff3366";
+                status.innerText = `Error ${response.status}: ${JSON.stringify(err)}`;
             }
         } catch (err) {
             status.style.color = "#ff3366";
@@ -211,7 +209,6 @@
         }
     }
 
-    // Auto refresh local display view every 4 seconds
     updateLiveView();
     setInterval(updateLiveView, 4000);
 </script>
