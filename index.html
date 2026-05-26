@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>King of the Screen</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f111a;
+            color: #e3e6ed;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: #1a1d2a;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            max-width: 650px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #00ffcc;
+            margin-top: 0;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .explanation {
+            color: #94a1b2;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+
+        /* Responsive image mapping wrapper */
+        .board-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+            max-width: 550px;
+            margin: 20px 0;
+        }
+
+        .board-img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Positions text box exactly over the white screen area of esp32.png */
+        .board-screen {
+            position: absolute;
+            top: 20.5%;
+            left: 23%;
+            width: 54.5%;
+            height: 64.5%;
+            background-color: #000214;
+            color: #ff3366;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 1.4rem;
+            box-sizing: border-box;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            word-break: break-word;
+            text-shadow: 0 0 8px rgba(255, 51, 102, 0.6);
+            border-radius: 4px;
+        }
+
+        input[type="text"] {
+            width: 80%;
+            max-width: 350px;
+            padding: 12px;
+            border: 2px solid #2e3440;
+            border-radius: 8px;
+            background-color: #0f111a;
+            color: #fff;
+            font-size: 1rem;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #00ffcc;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background-color: #00ffcc;
+            color: #0f111a;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #33ffdd;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        #status {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Conquer the Screen</h1>
+    <p class="explanation">
+        This is a live <strong>King of the Hill</strong> experiment. Whatever you type below updates a real ESP32 development board sitting on my desk instantly. There are no queues: your message stays on screen until someone else kicks you out!
+    </p>
+
+    <div class="board-wrapper">
+        <img src="esp32.png" alt="ESP32 Layout" class="board-img">
+        <div class="board-screen" id="liveMessage">Loading...</div>
+    </div>
+
+    <div>
+        <input type="text" id="msgInput" maxlength="24" placeholder="Type your message (Max 24 chars)...">
+        <button onclick="submitMessage()">Deploy</button>
+    </div>
+    <div id="status"></div>
+</div>
+
+<script>
+    const USERNAME = "slowtronics";
+    const AIO_KEY = "aio_nLGJ153q4N9XxOmUU5mFDgU4Cf0n";
+    const FEED = "mensajes";
+
+    const base_url = `https://io.adafruit.com/api/v2/${USERNAME}/feeds/${FEED}/data`;
+
+    // Fetch latest message from Adafruit IO
+    async function updateLiveView() {
+        try {
+            const response = await fetch(`${base_url}/last`, {
+                headers: { 'X-AIO-Key': AIO_KEY }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                document.getElementById('liveMessage').innerText = data.value;
+            }
+        } catch (err) {
+            console.error("Error reading data stream:", err);
+        }
+    }
+
+    // Post new message
+    async function submitMessage() {
+        const input = document.getElementById('msgInput');
+        const status = document.getElementById('status');
+        const text = input.value.trim();
+
+        if (!text) {
+            status.style.color = "#ff3366";
+            status.innerText = "Message cannot be empty!";
+            return;
+        }
+
+        status.style.color = "#e2b812";
+        status.innerText = "Deploying message...";
+
+        try {
+            const response = await fetch(base_url, {
+                method: 'POST',
+                headers: {
+                    'X-AIO-Key': AIO_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ datum: { value: text } })
+            });
+
+            if (response.ok) {
+                status.style.color = "#00ffcc";
+                status.innerText = "Successfully deployed! You are the King!";
+                input.value = "";
+                updateLiveView();
+            } else {
+                throw new Error();
+            }
+        } catch (err) {
+            status.style.color = "#ff3366";
+            status.innerText = "Deployment failed. Try again.";
+        }
+    }
+
+    // Auto refresh local display view every 4 seconds
+    updateLiveView();
+    setInterval(updateLiveView, 4000);
+</script>
+
+</body>
+</html>
